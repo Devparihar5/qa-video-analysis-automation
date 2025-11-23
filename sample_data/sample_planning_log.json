@@ -1,0 +1,14 @@
+{
+  "planner_agent": [
+    {
+      "role": "user",
+      "content": "Create a plan for an e-commerce checkout workflow"
+    },
+    {
+      "role": "assistant",
+      "content": {
+        "plan": "1. Launch application and navigate to homepage\n2. Search for product in search bar\n3. Verify search results are displayed\n4. Click on first product to view details\n5. View product details and specifications\n6. Select quantity of items\n7. Add product to cart\n8. Navigate to shopping cart\n9. Verify cart contents and total price\n10. Proceed to checkout\n11. Enter shipping address\n12. Select shipping method\n13. Enter payment information\n14. Review order summary\n15. Place order\n16. Verify order confirmation page"
+      }
+    }
+  ]
+}

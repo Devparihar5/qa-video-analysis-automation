@@ -1,0 +1,11 @@
+google-generativeai
+langchain
+langchain-google-genai
+pydantic
+python-dotenv
+opencv-python
+ffmpeg-python
+moviepy
+numpy
+pandas
+streamlit

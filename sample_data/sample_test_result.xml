@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="E-Commerce Checkout Test Suite" tests="16" failures="1" errors="0" time="45.23">
+    <testsuite name="Homepage Tests" tests="1" failures="0" errors="0" time="2.15">
+        <testcase name="test_homepage_loads" classname="HomepageTests" time="2.15">
+            <system-out>Homepage loaded successfully in 2.15 seconds</system-out>
+        </testcase>
+    </testsuite>
+    
+    <testsuite name="Product Search Tests" tests="2" failures="0" errors="0" time="5.45">
+        <testcase name="test_search_product" classname="SearchTests" time="3.21">
+            <system-out>Product search executed successfully</system-out>
+        </testcase>
+        <testcase name="test_search_results_display" classname="SearchTests" time="2.24">
+            <system-out>Search results displayed 5 products</system-out>
+        </testcase>
+    </testsuite>
+    
+    <testsuite name="Product Detail Tests" tests="3" failures="0" errors="0" time="6.78">
+        <testcase name="test_product_detail_load" classname="ProductDetailTests" time="2.34">
+            <system-out>Product detail page loaded</system-out>
+        </testcase>
+        <testcase name="test_product_info_display" classname="ProductDetailTests" time="2.10">
+            <system-out>All product fields displayed correctly</system-out>
+        </testcase>
+        <testcase name="test_quantity_selection" classname="ProductDetailTests" time="2.34">
+            <system-out>Quantity changed from 1 to 2</system-out>
+        </testcase>
+    </testsuite>
+    
+    <testsuite name="Cart Tests" tests="3" failures="1" errors="0" time="8.92">
+        <testcase name="test_add_to_cart" classname="CartTests" time="2.45">
+            <system-out>Product added to cart successfully</system-out>
+        </testcase>
+        <testcase name="test_cart_page_load" classname="CartTests" time="2.10">
+            <system-out>Cart page displayed</system-out>
+        </testcase>
+        <testcase name="test_cart_total_calculation" classname="CartTests" time="4.37">
+            <failure message="Total calculation incorrect" type="AssertionError">
+                <![CDATA[
+Expected: $2199.98 (2x $1099.99)
+Actual: $2189.98
+The discount was not applied as expected
+                ]]>
+            </failure>
+            <system-out>Cart total calculation test failed</system-out>
+        </testcase>
+    </testsuite>
+    
+    <testsuite name="Checkout Tests" tests="4" failures="0" errors="0" time="12.35">
+        <testcase name="test_proceed_to_checkout" classname="CheckoutTests" time="2.15">
+            <system-out>Checkout button clicked successfully</system-out>
+        </testcase>
+        <testcase name="test_address_entry" classname="CheckoutTests" time="3.21">
+            <system-out>Shipping address form filled and validated</system-out>
+        </testcase>
+        <testcase name="test_shipping_selection" classname="CheckoutTests" time="2.45">
+            <system-out>Shipping method selected: Standard</system-out>
+        </testcase>
+        <testcase name="test_payment_entry" classname="CheckoutTests" time="4.54">
+            <system-out>Payment information entered and validated</system-out>
+        </testcase>
+    </testsuite>
+    
+    <testsuite name="Order Placement Tests" tests="3" failures="0" errors="0" time="9.58">
+        <testcase name="test_order_review" classname="OrderTests" time="2.34">
+            <system-out>Order summary displayed correctly</system-out>
+        </testcase>
+        <testcase name="test_place_order" classname="OrderTests" time="3.21">
+            <system-out>Order placed successfully</system-out>
+        </testcase>
+        <testcase name="test_confirmation_page" classname="OrderTests" time="4.03">
+            <system-out>Confirmation page displayed with order number: ORD-2025-001234</system-out>
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,6 +1,6 @@
 # QA Video Analysis Automation
 
-A multimodal, agent-driven system for validating recorded UI workflows against expected execution steps and test-result signals.
+A multimodal, agent-driven system for validating Hercules test runs against planned steps, video evidence, and final test output signals.
 
 ## Overview
 
@@ -41,7 +41,7 @@ flowchart TD
 
 1. **Parse planning log** to get ordered expected steps.
 2. **Parse test-result XML** for execution and assertion context.
-3. **Extract event frames** from the input video using UI-change detection.
+3. **Extract event frames** from one or more input videos using UI-change detection.
 4. **Run multi-agent analysis**:
    - `VideoWalkthroughAgent` validates each step against visual evidence.
    - `TestAgent` checks consistency with test-result signals.
@@ -111,8 +111,8 @@ python -m src.main
 Provide three artifacts:
 
 1. **Planning log** (`.json`) with expected step sequence.
-2. **Execution video** (`.mp4` / `.webm`) of the real run.
-3. **Test result file** (`.xml`) containing test outcomes.
+2. **Execution video(s)** (`.mp4` / `.webm`) of the real run.
+3. **Final test output** (`.xml`) containing execution outcomes.
 
 Sample files are available in `sample_data/` for quick validation.
 
@@ -120,8 +120,10 @@ Sample files are available in `sample_data/` for quick validation.
 
 After a run, the system generates:
 
-- `deviation_report.csv` — tabular summary of step verdicts.
+- `deviation_report.csv` — tabular summary with `Step`, `Description`, `Result`, and `Notes`.
 - `deviation_report.json` — detailed reasoning, including agent decisions.
+
+If all claimed steps are validated, the summary includes: `No deviations detected.`
 
 ## Notes
 

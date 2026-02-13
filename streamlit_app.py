@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 
 from src.parsers import parse_planning_log, parse_test_result_xml
-from src.video_events import extract_event_frames
+from src.video_events import extract_event_frames_from_videos
 from src.agents import VideoWalkthroughAgent, TestAgent, JudgeAgent
 from src.report import write_report, generate_summary
 
@@ -95,14 +95,15 @@ def validate_inputs(mode='sample'):
         inputs = os.path.join(BASE, "sample_data")
         
         planning_log = os.path.join(inputs, "sample_planning_log.json")
-        video = os.path.join(inputs, "sample_video.mp4")
+        video_paths = [os.path.join(inputs, "sample_video.mp4")]
         xml = os.path.join(inputs, "sample_test_result.xml")
         
         errors = []
         if not os.path.exists(planning_log):
             errors.append(f"Planning log not found: {planning_log}")
-        if not os.path.exists(video):
-            errors.append(f"Video not found: {video}")
+        for video in video_paths:
+            if not os.path.exists(video):
+                errors.append(f"Video not found: {video}")
         if not os.path.exists(xml):
             errors.append(f"Test result XML not found: {xml}")
         
@@ -114,8 +115,8 @@ def validate_inputs(mode='sample'):
         
         if not uploaded.get('planning_log'):
             errors.append("Planning log (JSON) not uploaded")
-        if not uploaded.get('video'):
-            errors.append("Video file (webm) not uploaded")
+        if not uploaded.get('videos'):
+            errors.append("At least one video file not uploaded")
         if not uploaded.get('test_xml'):
             errors.append("Test result (XML) not uploaded")
         
@@ -140,7 +141,7 @@ def run_analysis(mode='sample'):
     if mode == 'sample':
         inputs = os.path.join(BASE, "sample_data")
         planning_log = os.path.join(inputs, "sample_planning_log.json")
-        video = os.path.join(inputs, "sample_video.mp4")
+        video_paths = [os.path.join(inputs, "sample_video.mp4")]
         xml = os.path.join(inputs, "sample_test_result.xml")
     else:  # upload mode
         # Create temp directory for uploaded files
@@ -148,15 +149,18 @@ def run_analysis(mode='sample'):
         
         # Save uploaded files
         planning_log = os.path.join(temp_dir, "agent_inner_logs.json")
-        video = os.path.join(temp_dir, "video.webm")
         xml = os.path.join(temp_dir, "test_result.xml")
-        
+
         with open(planning_log, 'wb') as f:
             f.write(st.session_state.uploaded_files['planning_log'].getbuffer())
-        
-        with open(video, 'wb') as f:
-            f.write(st.session_state.uploaded_files['video'].getbuffer())
-        
+
+        video_paths = []
+        for idx, video_upload in enumerate(st.session_state.uploaded_files['videos'], start=1):
+            video_path = os.path.join(temp_dir, f"video_{idx}.webm")
+            with open(video_path, 'wb') as f:
+                f.write(video_upload.getbuffer())
+            video_paths.append(video_path)
+
         with open(xml, 'wb') as f:
             f.write(st.session_state.uploaded_files['test_xml'].getbuffer())
     
@@ -183,10 +187,10 @@ def run_analysis(mode='sample'):
     st.success("✓ Test result parsed")
     
     # Step 3: Extract event frames
-    status_placeholder.info("🎬 Step 3/5: Extracting event frames from video...")
+    status_placeholder.info("🎬 Step 3/5: Extracting event frames from video evidence...")
     progress_bar.progress(60)
-    events = extract_event_frames(video, event_frames_dir)
-    st.success(f"✓ Extracted {len(events)} frames")
+    events = extract_event_frames_from_videos(video_paths, event_frames_dir)
+    st.success(f"✓ Extracted {len(events)} frames from {len(video_paths)} video(s)")
     
     # Step 4: Run analysis
     status_placeholder.info("🤖 Step 4/5: Running multi-agent analysis...")
@@ -318,14 +322,16 @@ with st.sidebar:
             st.session_state.uploaded_files['planning_log'] = planning_log_upload
             st.success("✓ Planning log uploaded")
         
-        video_upload = st.file_uploader(
-            "2. Video File (WebM)",
-            type=['webm'],
+        video_uploads = st.file_uploader(
+            "2. Video File(s) (WebM/MP4)",
+            type=['webm', 'mp4'],
+            accept_multiple_files=True,
             key='video_upload'
         )
-        if video_upload:
-            st.session_state.uploaded_files['video'] = video_upload
-            st.success(f"✓ Video uploaded ({video_upload.size / (1024*1024):.1f} MB)")
+        if video_uploads:
+            st.session_state.uploaded_files['videos'] = video_uploads
+            total_mb = sum(v.size for v in video_uploads) / (1024 * 1024)
+            st.success(f"✓ {len(video_uploads)} video(s) uploaded ({total_mb:.1f} MB)")
         
         test_xml_upload = st.file_uploader(
             "3. Test Result (XML)",

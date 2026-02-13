@@ -1,126 +1,125 @@
 import json
+import re
 import xml.etree.ElementTree as ET
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
 
-def parse_planning_log(log_path: str) -> List[Dict]:
+def _extract_steps_from_text(plan_text: str) -> List[Dict[str, Any]]:
+    """Extract ordered steps from free-form plan text."""
+    steps: List[Dict[str, Any]] = []
+    for raw_line in plan_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        # Match common numbering styles: "1.", "1)", "- "
+        match = re.match(r"^(?:\d+\s*[\.)]|[-*])\s*(.+)$", line)
+        description = match.group(1).strip() if match else line
+        if description:
+            steps.append({"id": len(steps) + 1, "description": description})
+
+    return steps
+
+
+def parse_planning_log(log_path: str) -> List[Dict[str, Any]]:
     """
-    Parse planning log JSON file to extract steps.
-    Handles the Hercules agent format with planner_agent messages.
-    
-    Args:
-        log_path: Path to agent_inner_logs.json
-        
-    Returns:
-        List of step dicts with id and description
+    Parse planning log JSON file to extract intended execution steps.
+
+    Supports multiple common Hercules-like formats:
+    - {"planner_agent": [{"role": "assistant", "content": {"plan": "..."}}]}
+    - {"steps": [...]} or {"plan": [...]} where list members are str/dict
+    - top-level JSON list of str/dict
     """
     try:
-        with open(log_path, 'r') as f:
+        with open(log_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        
-        steps = []
-        # Handle Hercules format: {"planner_agent": [...messages...]}
-        if isinstance(data, dict):
-            if 'planner_agent' in data:
-                messages = data['planner_agent']
-                if isinstance(messages, list):
-                    # Find the first assistant message with a plan
-                    for msg in messages:
-                        if msg.get('role') == 'assistant':
-                            content = msg.get('content', {})
-                            if isinstance(content, dict) and 'plan' in content:
-                                plan_text = content['plan']
-                                # Split plan into numbered steps
-                                plan_lines = plan_text.strip().split('\n')
-                                for i, line in enumerate(plan_lines):
-                                    line = line.strip()
-                                    if line:  # Skip empty lines
-                                        # Remove numbering (e.g., "1. ", "2. ")
-                                        if line[0].isdigit() and '.' in line[:3]:
-                                            description = line.split('.', 1)[1].strip()
-                                        else:
-                                            description = line
-                                        steps.append({
-                                            "id": i + 1,
-                                            "description": description
-                                        })
-                                # Return after first plan found
-                                return steps
-            # Fallback for simple list format
-            elif isinstance(data, list):
-                for i, step in enumerate(data):
-                    if isinstance(step, dict):
-                        steps.append({
-                            "id": step.get("id", i + 1),
-                            "description": step.get("description", str(step))
-                        })
-                    else:
-                        steps.append({
-                            "id": i + 1,
-                            "description": str(step)
-                        })
-                return steps
-        
-        return steps
-    except Exception as e:
-        print(f"Error parsing planning log: {e}")
+    except Exception as exc:
+        print(f"Error parsing planning log: {exc}")
         return []
+
+    def _normalize_step_items(items: List[Any]) -> List[Dict[str, Any]]:
+        normalized: List[Dict[str, Any]] = []
+        for i, item in enumerate(items, start=1):
+            if isinstance(item, dict):
+                description = (
+                    item.get("description")
+                    or item.get("step")
+                    or item.get("action")
+                    or str(item)
+                )
+                normalized.append({"id": item.get("id", i), "description": str(description).strip()})
+            else:
+                normalized.append({"id": i, "description": str(item).strip()})
+        return [s for s in normalized if s["description"]]
+
+    if isinstance(data, list):
+        return _normalize_step_items(data)
+
+    if isinstance(data, dict):
+        for key in ("steps", "plan", "actions"):
+            if key in data and isinstance(data[key], list):
+                return _normalize_step_items(data[key])
+            if key in data and isinstance(data[key], str):
+                return _extract_steps_from_text(data[key])
+
+        # Hercules planner_agent conversational format
+        messages = data.get("planner_agent")
+        if isinstance(messages, list):
+            for msg in messages:
+                if not isinstance(msg, dict):
+                    continue
+                content = msg.get("content")
+                if isinstance(content, dict):
+                    if isinstance(content.get("plan"), str):
+                        steps = _extract_steps_from_text(content["plan"])
+                        if steps:
+                            return steps
+                    if isinstance(content.get("steps"), list):
+                        steps = _normalize_step_items(content["steps"])
+                        if steps:
+                            return steps
+                elif isinstance(content, str):
+                    steps = _extract_steps_from_text(content)
+                    if steps:
+                        return steps
+
+    return []
+
+
+def _parse_xml_element(elem: ET.Element) -> Dict[str, Any]:
+    """Recursively parse an XML element into a nested dict."""
+    return {
+        "tag": elem.tag,
+        "attrib": dict(elem.attrib),
+        "text": (elem.text or "").strip(),
+        "children": [_parse_xml_element(child) for child in list(elem)],
+    }
 
 
 def parse_test_result_xml(xml_path: str) -> Dict[str, Any]:
     """
-    Parse test result XML file.
-    
-    Args:
-        xml_path: Path to test_result.xml
-        
-    Returns:
-        Dict with parsed test results
+    Parse test-result XML into a nested structure preserving children.
     """
     try:
         tree = ET.parse(xml_path)
         root = tree.getroot()
-        
-        result = {
+        return {
             "root_tag": root.tag,
-            "attributes": root.attrib,
-            "children": []
+            "attributes": dict(root.attrib),
+            "children": [_parse_xml_element(child) for child in list(root)],
         }
-        
-        # Extract test cases and results
-        for child in root:
-            child_data = {
-                "tag": child.tag,
-                "attrib": child.attrib,
-                "text": child.text.strip() if child.text else ""
-            }
-            result["children"].append(child_data)
-        
-        return result
-    except Exception as e:
-        print(f"Error parsing XML: {e}")
-        return {"error": str(e)}
+    except Exception as exc:
+        print(f"Error parsing XML: {exc}")
+        return {"error": str(exc), "children": []}
 
 
 def parse_test_result_html(html_path: str) -> Dict[str, Any]:
-    """
-    Parse test result HTML file (alternative to XML).
-    
-    Args:
-        html_path: Path to test result HTML
-        
-    Returns:
-        Dict with parsed test results
-    """
+    """Parse test result HTML file (fallback parser)."""
     try:
-        with open(html_path, 'r') as f:
+        with open(html_path, "r", encoding="utf-8") as f:
             content = f.read()
-        
-        # Basic HTML parsing
-        return {
-            "raw_content": content[:2000],  # First 2000 chars
-            "length": len(content)
-        }
-    except Exception as e:
-        print(f"Error parsing HTML: {e}")
-        return {"error": str(e)}
+
+        return {"raw_content": content[:2000], "length": len(content)}
+    except Exception as exc:
+        print(f"Error parsing HTML: {exc}")
+        return {"error": str(exc)}
